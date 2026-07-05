@@ -108,8 +108,9 @@ export function StayAloneApp() {
       timerRef.current = setInterval(() => {
         setTimeRemaining((prev) => {
           if (prev <= 1) {
+            // The light settles at dusk. The product does not end your
+            // solitude; only you do, by coming back.
             if (timerRef.current) clearInterval(timerRef.current)
-            endSession(true, false)
             return 0
           }
           return prev - 1
@@ -170,7 +171,7 @@ export function StayAloneApp() {
   // Timer ended (countdown hit 0, Finish, or pulled away). Freeze the timing,
   // then ask "what were you escaping?" — the trigger is chosen AFTER, when it's
   // natural to look back, not demanded before you've even begun.
-  const endSession = (completed: boolean, isPulledAway: boolean = false) => {
+  const endSession = () => {
     if (timerRef.current) clearInterval(timerRef.current)
     const endTimestamp = Date.now()
     const endDate = new Date()
@@ -179,10 +180,12 @@ export function StayAloneApp() {
     const elapsedSeconds = Math.floor((endTimestamp - startTimestamp) / 1000)
     const elapsedMinutes = Math.floor(elapsedSeconds / 60)
 
-    let status: SessionStatus
-    if (isPulledAway) status = "pulled_away"
-    else if (timeRemaining > 0) status = "finished_early"
-    else status = "completed"
+    // Status comes from wall-clock time, not component state: if the light
+    // had settled (the chosen arc fully elapsed) before the person returned,
+    // the stay is "completed"; otherwise "finished_early". Timestamps stay
+    // accurate even when a backgrounded tab throttles the interval.
+    const completedNaturally = elapsedSeconds >= selectedTime * 60
+    const status: SessionStatus = completedNaturally ? "completed" : "finished_early"
 
     endedSessionRef.current = {
       startDate,
@@ -190,8 +193,8 @@ export function StayAloneApp() {
       elapsedSeconds,
       elapsedMinutes,
       status,
-      completed,
-      isPulledAway,
+      completed: true, // every ended session counts toward the space
+      isPulledAway: false,
     }
     setCompletedElapsedSeconds(elapsedSeconds)
     setStep("trigger")
@@ -201,6 +204,7 @@ export function StayAloneApp() {
   const recordSession = async (trigger: TriggerType) => {
     const ended = endedSessionRef.current
     if (!ended) {
+      exitFullscreenSafely()
       setStep("complete")
       return
     }
@@ -248,6 +252,9 @@ export function StayAloneApp() {
       setStats(newStats)
     }
 
+    // The immersive space ends here: leaving fullscreen marks the return to
+    // the world, and the completion page (a normal page) displays correctly.
+    exitFullscreenSafely()
     setStep("complete")
     if (supabaseSignedIn) {
       setTimeout(() => setSaveMessage(null), 3000)
@@ -265,12 +272,6 @@ export function StayAloneApp() {
     setSaveMessage(null)
     startTimestampRef.current = null
     startDateRef.current = null
-  }
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, "0")}`
   }
 
   const handleAuthSuccess = async () => {
@@ -540,10 +541,9 @@ export function StayAloneApp() {
             </p>
             <div className="flex flex-col items-center gap-7 md:gap-8">
               {([
-                { time: 15, label: t.choiceMoment, duration: t.durationShort },
-                { time: 30, label: t.choiceWhile, duration: t.durationMid },
-                { time: 60, label: t.choiceLonger, duration: t.durationLong },
-              ] as const).map(({ time, label, duration }) => (
+                { time: 15, label: t.stayAWhile },
+                { time: 45, label: t.stayLonger },
+              ] as const).map(({ time, label }) => (
                 <button
                   key={time}
                   onClick={() => {
@@ -556,9 +556,6 @@ export function StayAloneApp() {
                     style={{ fontSize: "clamp(20px, 2.8vw, 24px)" }}
                   >
                     {label}
-                  </span>
-                  <span className={`mt-1.5 text-[12px] font-light text-[#A8A8A8] ${language === "zh" ? "editorial-zh" : ""}`}>
-                    {duration}
                   </span>
                 </button>
               ))}
@@ -668,30 +665,51 @@ export function StayAloneApp() {
               {t.timerTitle}
             </p>
 
-            {/* Very faint time, tucked low — there if you need it, never demanding */}
-            <div
-              className="wordmark absolute z-10"
+            {/* A quiet invitation to put the screen away. The product steps
+                back here: no numbers, no countdown, nothing to watch. Fades a
+                little after the title. */}
+            <p
+              className={`absolute z-10 w-full px-6 text-center font-light ${language === "zh" ? "editorial-zh" : "editorial"}`}
               style={{
-                bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)",
-                fontSize: "13px",
-                letterSpacing: "0.3em",
-                color: "rgba(60,48,38,0.34)",
+                top: "calc(44% + clamp(150px, 20vw, 215px))",
+                left: 0,
+                fontSize: "clamp(13px, 1.7vw, 15px)",
+                color: "rgba(54,42,32,0.5)",
+                opacity: Math.max(0, 1 - daylightProgress * 5),
+                transition: "opacity 2000ms ease",
               }}
             >
-              {formatTime(timeRemaining)}
-            </div>
+              {t.setAside}
+            </p>
 
-            {/* Gentle control — just one quiet way out */}
+            {/* When the light has fully settled at dusk, a soft line appears.
+                Nothing ends by itself: only the person returning ends it. */}
+            {timeRemaining === 0 && (
+              <p
+                className={`absolute z-10 w-full px-6 text-center font-light ${language === "zh" ? "editorial-zh" : "editorial"}`}
+                style={{
+                  bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)",
+                  left: 0,
+                  fontSize: "clamp(13px, 1.7vw, 15px)",
+                  color: "rgba(60,48,38,0.5)",
+                  animation: "saSpaceIn 2400ms ease",
+                }}
+              >
+                {t.lightSettled}
+              </p>
+            )}
+
+            {/* The return: the one action that ends a stay */}
             <div
               className="absolute z-10 flex items-center justify-center"
               style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 40px)" }}
             >
               <button
-                onClick={() => endSession(true, false)}
+                onClick={() => endSession()}
                 className="font-light transition-colors"
                 style={{ fontSize: "13px", color: "rgba(60,48,38,0.62)" }}
               >
-                {t.finish}
+                {t.imBack}
               </button>
             </div>
           </div>
