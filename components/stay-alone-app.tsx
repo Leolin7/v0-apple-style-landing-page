@@ -15,6 +15,7 @@ import {
   buildStatsFromSessions,
   checkSupabaseAuth,
   signOutSupabase,
+  migrateLocalSessionsToSupabase,
 } from "@/lib/storage"
 import { MyTimeSheet } from "./my-time-sheet"
 import { AuthModals } from "./auth-modals"
@@ -83,7 +84,9 @@ export function StayAloneApp() {
       setIsLoggedIn(supabaseSignedIn)
       
       if (supabaseSignedIn) {
-        // Load stats from Supabase
+        // Hand off any locally gathered stars to the account first, so the
+        // load below already includes them.
+        await migrateLocalSessionsToSupabase()
         const { sessions, error } = await loadSessionsFromSupabase()
         if (!error && sessions.length > 0) {
           setStats(buildStatsFromSessions(sessions))
@@ -278,15 +281,17 @@ export function StayAloneApp() {
   const handleAuthSuccess = async () => {
     setAuthMode(null)
     setIsLoggedIn(true)
-    
-    // Load stats from Supabase
+
+    // The moment the promise is kept: the stars gathered on this device are
+    // uploaded to the new account before the space is shown.
+    await migrateLocalSessionsToSupabase()
     const { sessions, error } = await loadSessionsFromSupabase()
     if (!error && sessions.length > 0) {
       setStats(buildStatsFromSessions(sessions))
     } else {
       setStats(loadStats()) // Fallback to localStorage
     }
-    
+
     setMyTimeOpen(true)
   }
 
