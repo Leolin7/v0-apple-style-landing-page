@@ -19,7 +19,7 @@ import {
 import { MyTimeSheet } from "./my-time-sheet"
 import { AuthModals } from "./auth-modals"
 
-type AppStep = "landing" | "chooseTime" | "timer" | "trigger" | "complete"
+type AppStep = "landing" | "timer" | "trigger" | "complete"
 
 const TRIGGER_KEYS: TriggerType[] = [
   "shortVideos",
@@ -124,8 +124,9 @@ export function StayAloneApp() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
-  // Step 1 of entering: cross the threshold. Request fullscreen so the world
-  // falls away, then reveal the time choices inside the space.
+  // Entering is a single act: cross the threshold and the stay begins.
+  // Fullscreen makes the world fall away; the light always takes the same
+  // arc (30 minutes to settle), so there is nothing to decide at the door.
   const enterSpace = () => {
     try {
       const el = document.documentElement as HTMLElement & {
@@ -137,9 +138,9 @@ export function StayAloneApp() {
         el.webkitRequestFullscreen()
       }
     } catch {
-      /* no-op — iOS Safari falls back to the in-page immersive layer */
+      /* no-op: iOS Safari falls back to the in-page immersive layer */
     }
-    setStep("chooseTime")
+    startTimer(30)
   }
 
   const startTimer = (minutes: number) => {
@@ -523,53 +524,6 @@ export function StayAloneApp() {
         )}
 
         {/* Trigger selection */}
-        {/* Choose how long — revealed inside the space, after crossing the threshold */}
-        {step === "chooseTime" && (
-          <div
-            className="fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-6"
-            style={{
-              background: "linear-gradient(to bottom, #F4EFE8, #F7F1E9)",
-              animation: "saSpaceIn 900ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          >
-            <style>{`@keyframes saSpaceIn { 0%{ opacity:0; } 100%{ opacity:1; } }`}</style>
-            <p
-              className={`mb-12 font-light text-[#8A8A8A] md:mb-14 ${language === "zh" ? "editorial-zh" : "editorial"}`}
-              style={{ fontSize: "clamp(15px, 2vw, 18px)" }}
-            >
-              {t.chooseTimeTitle}
-            </p>
-            <div className="flex flex-col items-center gap-7 md:gap-8">
-              {([
-                { time: 15, label: t.stayAWhile },
-                { time: 45, label: t.stayLonger },
-              ] as const).map(({ time, label }) => (
-                <button
-                  key={time}
-                  onClick={() => {
-                    startTimer(time)
-                  }}
-                  className="group flex flex-col items-center bg-transparent transition-opacity duration-300"
-                >
-                  <span
-                    className={`text-[#1A1A1A] opacity-80 transition-opacity duration-300 group-hover:opacity-100 ${language === "zh" ? "editorial-zh" : "editorial"}`}
-                    style={{ fontSize: "clamp(20px, 2.8vw, 24px)" }}
-                  >
-                    {label}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={resetToLanding}
-              className="absolute text-[13px] font-light text-[#A8A8A8] transition-colors hover:text-[#7A7A7A]"
-              style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 40px)" }}
-            >
-              {t.backOutside}
-            </button>
-          </div>
-        )}
-
         {/* Trigger reflection — asked AFTER, looking back on what you stepped away from */}
         {step === "trigger" && (
           <div
@@ -579,6 +533,7 @@ export function StayAloneApp() {
               animation: "saSpaceIn 900ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
+            <style>{`@keyframes saSpaceIn { 0%{ opacity:0; } 100%{ opacity:1; } }`}</style>
             <h2 className={`mb-12 max-w-md font-light leading-relaxed md:mb-14 ${language === "zh" ? "editorial-zh" : "editorial"}`}
               style={{ fontSize: "clamp(20px, 3vw, 26px)", color: "rgba(50,38,28,0.85)" }}
             >
