@@ -30,9 +30,6 @@ export const translations = {
     // Trigger selection
     triggerQuestion: "What are you stepping away from?",
     triggerQuestionAfter: "What did you step away from?",
-    chooseTimeTitle: "How long will you stay?",
-    stayAWhile: "stay for a little while",
-    stayLonger: "stay longer",
     setAside: "You can set this aside now",
     lightSettled: "The light has settled. Come back when you're ready.",
     imBack: "I'm back",
@@ -133,9 +130,6 @@ export const translations = {
     // Trigger selection
     triggerQuestion: "你想暂时离开什么？",
     triggerQuestionAfter: "刚才，你想暂时离开的是什么？",
-    chooseTimeTitle: "你想停留多久？",
-    stayAWhile: "待一小会儿",
-    stayLonger: "待久一点",
     setAside: "可以把手机放在一边",
     lightSettled: "光走完了，什么时候回来都可以",
     imBack: "我回来了",
