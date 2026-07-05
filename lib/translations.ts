@@ -16,25 +16,14 @@ export const translations = {
     counterLabel: "chose to stay",
     
     // CTA
-    ctaButton: "Make it yours",
     signIn: "Sign in",
     
     // Time selection
-    timeQuestion: "There’s no rush. You can choose to —",
     enterPrefix: "There’s no rush. You can choose to ",
     enterAction: "stay",
     enterSuffix: "",
-    minutes15: "15 minutes",
-    minutes30: "30 minutes", 
-    minutes60: "60 minutes",
 
     // Quiet time choices
-    choiceMoment: "stay for a moment",
-    choiceWhile: "stay for a while",
-    choiceLonger: "or, stay longer",
-    durationShort: "15 min",
-    durationMid: "30 min",
-    durationLong: "60 min",
 
     // Closing line
     
@@ -42,6 +31,11 @@ export const translations = {
     triggerQuestion: "What are you stepping away from?",
     triggerQuestionAfter: "What did you step away from?",
     chooseTimeTitle: "How long will you stay?",
+    stayAWhile: "stay for a little while",
+    stayLonger: "stay longer",
+    setAside: "You can set this aside now",
+    lightSettled: "The light has settled. Come back when you're ready.",
+    imBack: "I'm back",
     triggers: {
       shortVideos: "the endless scroll",
       messages: "the messages",
@@ -54,17 +48,6 @@ export const translations = {
     
     // Timer
     timerTitle: "This time is yours",
-    timerMessages: {
-      shortVideos: "Don't look for stimulation. Stay with the time.",
-      messages: "Not everything needs you right now.",
-      work: "Step out of the work-mind for a while.",
-      ai: "Leave the question open.",
-      anxiety: "You don't need to solve everything in this block.",
-      boredom: "Boredom is not failure.",
-      world: "Let the world move. Stay with yourself.",
-    },
-    pulledAway: "I drifted",
-    finish: "Finish",
     
     // Completion
     completionPrefix: "This was your",
@@ -88,8 +71,6 @@ export const translations = {
     email: "Email address",
     password: "Password",
     confirmPassword: "Confirm password",
-    continueWithGoogle: "Continue with Google",
-    continueWithApple: "Continue with Apple",
     enterButton: "Enter",
     createMySpaceButton: "Create My Space",
     noSpace: "No space yet?",
@@ -108,7 +89,6 @@ export const translations = {
     invalidCredentials: "Email or password is incorrect.",
     emailNotConfirmed: "Please verify your email first.",
     signInFailed: "Failed to sign in. Please try again.",
-    comingSoon: "Coming soon",
     
     // Future features
     
@@ -139,25 +119,14 @@ export const translations = {
     counterLabel: "把时间留给了自己",
     
     // CTA
-    ctaButton: "开始",
     signIn: "登录",
     
     // Time selection
-    timeQuestion: "这一次，你可以选择 —",
     enterPrefix: "这一次，你可以",
     enterAction: "选择",
     enterSuffix: "",
-    minutes15: "15 分钟",
-    minutes30: "30 分钟",
-    minutes60: "60 分钟",
 
     // Quiet time choices
-    choiceMoment: "休息片刻",
-    choiceWhile: "留一会儿",
-    choiceLonger: "或者，再久一点",
-    durationShort: "15 分钟",
-    durationMid: "30 分钟",
-    durationLong: "60 分钟",
 
     // Closing line
     
@@ -165,6 +134,11 @@ export const translations = {
     triggerQuestion: "你想暂时离开什么？",
     triggerQuestionAfter: "刚才，你想暂时离开的是什么？",
     chooseTimeTitle: "你想停留多久？",
+    stayAWhile: "待一小会儿",
+    stayLonger: "待久一点",
+    setAside: "可以把手机放在一边",
+    lightSettled: "光走完了，什么时候回来都可以",
+    imBack: "我回来了",
     triggers: {
       shortVideos: "刷不完的视频",
       messages: "回不完的消息",
@@ -177,17 +151,6 @@ export const translations = {
     
     // Timer
     timerTitle: "这段时间属于你",
-    timerMessages: {
-      shortVideos: "不追刺激，留在这段时间里。",
-      messages: "此刻，不是所有事都需要你。",
-      work: "暂时离开工作的节奏。",
-      ai: "让问题先空着。",
-      anxiety: "这一段里，不必解决所有事。",
-      boredom: "无聊不是失败。",
-      world: "让世界继续。你回到自己。",
-    },
-    pulledAway: "分心了一下",
-    finish: "结束",
     
     // Completion
     completionPrefix: "这是属于你的",
@@ -205,15 +168,12 @@ export const translations = {
     traceTitle: "你点亮过的时刻",
     traceCaption: "每一个点，都是你留给自己的一段独处；形状大的时候，你把更多的时间留给了自己",
     enterMySpace: "进入我的空间",
-    mostPulledAwayBySuffix: "带走",
     recentMoments: "最近",
     
     // Auth
     email: "邮箱",
     password: "密码",
     confirmPassword: "确认密码",
-    continueWithGoogle: "使用 Google 继续",
-    continueWithApple: "使用 Apple 继续",
     enterButton: "进入",
     createMySpaceButton: "创建我的空间",
     noSpace: "还没有空间？",
@@ -232,7 +192,6 @@ export const translations = {
     invalidCredentials: "邮箱或密码不正确。",
     emailNotConfirmed: "请先验证你的邮箱。",
     signInFailed: "登录失败，请重试。",
-    comingSoon: "即将推出",
     
     // Future features
     
