@@ -413,3 +413,69 @@ export function getCurrentUser(): UserAccount | null {
 export function isSignedIn(): boolean {
   return getCurrentUser() !== null
 }
+
+// ── One-time hand-off: local stars move to the account ──
+// "Let the stars linger" is a promise: when a person registers or signs in,
+// everything they gathered on this device is uploaded to their space, then
+// removed locally so it is never uploaded twice. Anything that fails to
+// upload stays here and is retried on the next signed-in visit.
+//
+// Reconstruction notes (local records store less than cloud ones):
+// - start_timestamp is rebuilt as the record date minus elapsed time
+// - the chosen arc length was never stored locally, so elapsed time stands
+//   in for selected_duration_seconds
+// - the stored completed flag maps to "completed" / "finished_early"
+export async function migrateLocalSessionsToSupabase(): Promise<{
+  migrated: number
+  failed: number
+}> {
+  if (typeof window === "undefined") return { migrated: 0, failed: 0 }
+
+  const stats = loadStats()
+  if (stats.sessions.length === 0) return { migrated: 0, failed: 0 }
+
+  const migratedIds = new Set<string>()
+  let failed = 0
+
+  // oldest first, so cloud timestamps read in natural order
+  const oldestFirst = [...stats.sessions].reverse()
+  for (const s of oldestFirst) {
+    const endDate = new Date(s.date)
+    const elapsedSeconds = s.durationSeconds ?? s.duration * 60
+    const startDate = new Date(endDate.getTime() - elapsedSeconds * 1000)
+    const status: SessionStatus = s.completed ? "completed" : "finished_early"
+
+    const result = await saveSessionToSupabase(
+      startDate,
+      endDate,
+      elapsedSeconds,
+      elapsedSeconds,
+      s.trigger,
+      status
+    )
+    if (result.success) {
+      migratedIds.add(s.id)
+    } else {
+      failed++
+    }
+  }
+
+  if (migratedIds.size > 0) {
+    // Keep only what failed to upload, rebuilding the counters from scratch
+    // so the local space stays consistent. Typically nothing remains: the
+    // sky is now carried by the account.
+    const remaining = stats.sessions.filter((s) => !migratedIds.has(s.id))
+    const fresh = getDefaultStats()
+    for (const s of [...remaining].reverse()) {
+      fresh.sessions.unshift(s)
+      if (s.completed) {
+        fresh.totalMinutes += s.duration
+        fresh.completedBlocks += 1
+        fresh.triggerCounts[s.trigger] = (fresh.triggerCounts[s.trigger] || 0) + 1
+      }
+    }
+    saveStats(recalculateStats(fresh))
+  }
+
+  return { migrated: migratedIds.size, failed }
+}
