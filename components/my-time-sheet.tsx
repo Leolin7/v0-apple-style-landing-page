@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useLanguage } from "@/lib/language-context"
-import { formatDuration } from "@/lib/translations"
+import { formatElapsedDuration } from "@/lib/translations"
 import type { UserStats, TriggerType, Session } from "@/lib/storage"
 import { isLocalCapReached } from "@/lib/storage"
 import { Sheet, SheetContent } from "@/components/ui/sheet"
@@ -190,7 +190,7 @@ export function MyTimeSheet({ open, onOpenChange, stats, mostCommonTrigger, isLo
 
   const completed = useMemo<Session[]>(() => (stats ? stats.sessions.filter((s) => s.completed) : []), [stats])
   const blocks = stats?.completedBlocks ?? 0
-  const totalMinutes = stats?.totalMinutes ?? 0
+  const totalSeconds = stats?.totalSeconds ?? 0
 
   const triggerLabel = (tr: TriggerType) => t.triggers[tr]
 
@@ -222,7 +222,7 @@ export function MyTimeSheet({ open, onOpenChange, stats, mostCommonTrigger, isLo
     return `over ${weeks} weeks, you've come back ${blocks} times`
   }, [showMilestone, milestoneSpanDays, blocks, lang])
 
-  const totalText = formatDuration(totalMinutes, language)
+  const totalText = formatElapsedDuration(totalSeconds, language)
 
   const hasSessions = completed.length > 0
 
@@ -282,7 +282,7 @@ export function MyTimeSheet({ open, onOpenChange, stats, mostCommonTrigger, isLo
                     className="flex items-center justify-between border-b border-[#1A1A1A]/[0.05] py-2.5"
                   >
                     <span className="text-[13px] font-light text-[#1A1A1A]">
-                      {s.duration} {lang === "zh" ? "分钟" : "min"}
+                      {formatElapsedDuration(s.durationSeconds ?? s.duration * 60, lang)}
                       <span className="text-[#A8A8A8]"> · {t.triggers[s.trigger]}</span>
                     </span>
                     <span className="text-[12px] font-light text-[#A8A8A8]">{relativeTime(s.date, lang)}</span>

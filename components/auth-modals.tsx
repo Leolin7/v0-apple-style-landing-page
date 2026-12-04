@@ -179,7 +179,17 @@ export function AuthModals({ mode, onClose, onSuccess, onModeChange }: AuthModal
   }
 
   return (
-    <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={mode !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          // Closing must start clean: stale validation errors must not
+          // survive into the next time the dialog opens.
+          resetForm()
+          onClose()
+        }
+      }}
+    >
       <DialogContent className="border-[#DDD8D2] bg-[#F7F5F2] p-8 sm:max-w-[400px]">
         {/* Success state after signup */}
         {signUpSuccess && mode === "create" ? (

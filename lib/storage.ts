@@ -28,6 +28,7 @@ export interface SupabaseSession {
 
 export interface UserStats {
   totalMinutes: number
+  totalSeconds: number // exact elapsed seconds (for display); totals must not round to minutes
   todayMinutes: number
   weekMinutes: number
   completedBlocks: number
@@ -148,6 +149,7 @@ export function buildStatsFromSessions(sessions: Session[]): UserStats {
   sessions.forEach((session) => {
     if (session.completed) {
       stats.totalMinutes += session.duration
+      stats.totalSeconds += session.durationSeconds ?? session.duration * 60
       stats.completedBlocks += 1
       stats.triggerCounts[session.trigger] = (stats.triggerCounts[session.trigger] || 0) + 1
     }
@@ -176,6 +178,7 @@ export async function signOutSupabase(): Promise<void> {
 export function getDefaultStats(): UserStats {
   return {
     totalMinutes: 0,
+    totalSeconds: 0,
     todayMinutes: 0,
     weekMinutes: 0,
     completedBlocks: 0,
@@ -298,6 +301,7 @@ export function addSession(
 
   if (completed) {
     stats.totalMinutes += duration
+    stats.totalSeconds += durationSeconds ?? duration * 60
     stats.completedBlocks += 1
     stats.triggerCounts[trigger] = (stats.triggerCounts[trigger] || 0) + 1
   }
@@ -470,6 +474,7 @@ export async function migrateLocalSessionsToSupabase(): Promise<{
       fresh.sessions.unshift(s)
       if (s.completed) {
         fresh.totalMinutes += s.duration
+        fresh.totalSeconds += s.durationSeconds ?? s.duration * 60
         fresh.completedBlocks += 1
         fresh.triggerCounts[s.trigger] = (fresh.triggerCounts[s.trigger] || 0) + 1
       }
