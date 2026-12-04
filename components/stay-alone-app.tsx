@@ -305,6 +305,15 @@ export function StayAloneApp() {
   const handleHeaderClick = () => {
     if (isLoggedIn) {
       setMyTimeOpen(true)
+      return
+    }
+    // Guests can look at their own space too — same as the completion
+    // screen's "See your space". Only guests with nothing saved yet are
+    // asked to sign in. (stats may still be loading on first paint, so
+    // read localStorage directly as a fallback.)
+    const localStats = stats ?? loadStats()
+    if (localStats.sessions.length > 0) {
+      setMyTimeOpen(true)
     } else {
       setAuthMode("signin")
     }
