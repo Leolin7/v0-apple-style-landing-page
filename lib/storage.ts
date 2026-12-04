@@ -242,6 +242,16 @@ export function loadStats(): UserStats {
     if (!stored) return getDefaultStats()
     
     const stats = JSON.parse(stored) as UserStats
+    // Stats saved before totalSeconds existed lack the field; adding to
+    // undefined gives NaN, which My Space showed as its total. Rebuild it
+    // from the sessions so old spaces stay correct.
+    if (!Number.isFinite(stats.totalSeconds)) {
+      stats.totalSeconds = (stats.sessions ?? []).reduce((sum, s) => {
+        if (!s.completed) return sum
+        const secs = s.durationSeconds ?? s.duration * 60
+        return sum + (Number.isFinite(secs) ? secs : 0)
+      }, 0)
+    }
     return recalculateStats(stats)
   } catch {
     return getDefaultStats()
