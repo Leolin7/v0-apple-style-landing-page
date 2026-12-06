@@ -17,10 +17,14 @@ import {
   signOutSupabase,
   migrateLocalSessionsToSupabase,
 } from "@/lib/storage"
+import { useStayPresence, fetchPlace, type Overlap } from "@/lib/presence"
+import { sendGift } from "@/lib/gifts"
+import { SharedSky } from "./shared-sky"
+import { GiftSurprise } from "./gift-surprise"
 import { MyTimeSheet } from "./my-time-sheet"
 import { AuthModals } from "./auth-modals"
 
-type AppStep = "landing" | "timer" | "trigger" | "complete"
+type AppStep = "landing" | "timer" | "trigger" | "surprise" | "complete"
 
 const TRIGGER_KEYS: TriggerType[] = [
   "shortVideos",
@@ -34,6 +38,7 @@ const TRIGGER_KEYS: TriggerType[] = [
 
 export function StayAloneApp() {
   const { language, setLanguage, t } = useLanguage()
+  const presence = useStayPresence()
   const [step, setStep] = useState<AppStep>("landing")
   const [selectedTime, setSelectedTime] = useState<number>(30)
   const [selectedTrigger, setSelectedTrigger] = useState<TriggerType>("world")
@@ -47,6 +52,11 @@ export function StayAloneApp() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [completedElapsedSeconds, setCompletedElapsedSeconds] = useState(0)
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
+  // The surprise at the end of a stay: a real overlap, if one happened.
+  // The recipient is already decided (longest overlap); the only
+  // decision left is gift or not.
+  const [overlap, setOverlap] = useState<Overlap | null>(null)
+  const [giftMinutes, setGiftMinutes] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const startTimestampRef = useRef<number | null>(null)
   const startDateRef = useRef<Date | null>(null)
@@ -61,6 +71,7 @@ export function StayAloneApp() {
     status: SessionStatus
     completed: boolean
     isPulledAway: boolean
+    overlap: Overlap | null
   } | null>(null)
 
   // Fetch visitor count
@@ -150,10 +161,22 @@ export function StayAloneApp() {
     setSelectedTime(minutes)
     setTimeRemaining(minutes * 60)
     setPulledAwayCount(0)
-    startTimestampRef.current = Date.now()
+    const startedAt = Date.now()
+    startTimestampRef.current = startedAt
     startDateRef.current = new Date()
     setSaveMessage(null)
+    setOverlap(null)
+    setGiftMinutes(0)
     setStep("timer")
+    // Announce the stay so others can see a star — and so a real
+    // overlap can be measured at the end. The announcement never waits
+    // for the place lookup: track immediately with no place, then
+    // update once the edge answers. The id is ephemeral, one per stay.
+    const presenceId = `${startedAt.toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+    void presence.track({ city: null, country: null, lat: null, lng: null }, startedAt, presenceId)
+    void fetchPlace().then((place) => {
+      void presence.track(place, startedAt, presenceId)
+    })
   }
 
   const exitFullscreenSafely = () => {
@@ -191,6 +214,12 @@ export function StayAloneApp() {
     const completedNaturally = elapsedSeconds >= selectedTime * 60
     const status: SessionStatus = completedNaturally ? "completed" : "finished_early"
 
+    // The stay is over: withdraw the announcement, then measure what
+    // really overlapped with it. Nothing here is guessed — an overlap
+    // only exists if another stay's window actually crossed this one.
+    void presence.untrack()
+    const foundOverlap = presence.getLongestOverlap(startTimestamp, endTimestamp)
+
     endedSessionRef.current = {
       startDate,
       endDate,
@@ -199,6 +228,7 @@ export function StayAloneApp() {
       status,
       completed: true, // every ended session counts toward the space
       isPulledAway: false,
+      overlap: foundOverlap,
     }
     setCompletedElapsedSeconds(elapsedSeconds)
     setStep("trigger")
@@ -259,10 +289,32 @@ export function StayAloneApp() {
     // The immersive space ends here: leaving fullscreen marks the return to
     // the world, and the completion page (a normal page) displays correctly.
     exitFullscreenSafely()
-    setStep("complete")
+    // If someone else was really staying at the same moment, the stay
+    // ends with the surprise instead of the ordinary completion.
+    if (ended.overlap) {
+      setOverlap(ended.overlap)
+      setGiftMinutes(Math.max(1, Math.floor(ended.elapsedSeconds / 60)))
+      setStep("surprise")
+    } else {
+      setStep("complete")
+    }
     if (supabaseSignedIn) {
       setTimeout(() => setSaveMessage(null), 3000)
     }
+  }
+
+  // Light the star: the gift is the recipient's rough position and the
+  // minutes of this stay. It burns in the shared sky for exactly those
+  // minutes, then fades by itself.
+  const handleGift = async (): Promise<boolean> => {
+    if (!overlap) return false
+    const place = overlap.stayer.place
+    return sendGift({ lat: place.lat, lng: place.lng, city: place.city, minutes: giftMinutes })
+  }
+
+  const handleSurpriseDone = () => {
+    setOverlap(null)
+    setStep("complete")
   }
 
   const resetToLanding = () => {
@@ -274,6 +326,8 @@ export function StayAloneApp() {
     setPulledAwayCount(0)
     setCompletedElapsedSeconds(0)
     setSaveMessage(null)
+    setOverlap(null)
+    setGiftMinutes(0)
     startTimestampRef.current = null
     startDateRef.current = null
   }
@@ -356,6 +410,11 @@ export function StayAloneApp() {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-[#F7F5F2] text-[#1A1A1A]">
+      {/* The shared sky: one faint star per person staying right now,
+          one warmer star per gift still burning. Only on the landing
+          page — the sky is the room you enter, not the stay itself. */}
+      {step === "landing" && <SharedSky others={presence.others} />}
+
       {/* Top-left: Language switch */}
       {step === "landing" && (
         <button
@@ -567,6 +626,19 @@ export function StayAloneApp() {
               ))}
             </div>
           </div>
+        )}
+
+        {/* The surprise — only on a real overlap. A very blurry
+            background, one star at the other person's rough position,
+            one sentence that names the place once, and the single
+            decision: gift or not. */}
+        {step === "surprise" && overlap && (
+          <GiftSurprise
+            overlap={overlap}
+            giftMinutes={giftMinutes}
+            onGift={handleGift}
+            onDone={handleSurpriseDone}
+          />
         )}
 
         {/* Timer */}
