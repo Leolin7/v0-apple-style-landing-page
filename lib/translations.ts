@@ -307,7 +307,7 @@ const CITY_ZH: Record<string, string> = {
   Guangzhou: "广州",
   Chengdu: "成都",
   Hangzhou: "杭州",
-  Hong Kong: "香港",
+  "Hong Kong": "香港",
   Taipei: "台北",
   Singapore: "新加坡",
   Sydney: "悉尼",
