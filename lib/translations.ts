@@ -92,6 +92,11 @@ export const translations = {
     // Save messages
     savedToMySpace: "Saved to My Space",
     couldNotSave: "Could not save to My Space",
+
+    // Gift a star
+    giftDecline: "Not this time",
+    giftAction: "Light a star for them",
+    giftFailed: "The star couldn't be lit this time",
     
     // Misc
     back: "Back",
@@ -192,6 +197,11 @@ export const translations = {
     // Save messages
     savedToMySpace: "已保存到我的空间",
     couldNotSave: "暂时无法保存到我的空间",
+
+    // Gift a star
+    giftDecline: "这次不用",
+    giftAction: "替ta点亮一颗星",
+    giftFailed: "这次没能点亮",
     
     // Misc
     back: "返回",
@@ -274,4 +284,127 @@ export function formatElapsedDuration(totalSeconds: number, lang: Language): str
     return `${hours} 小时 ${minutes} 分钟`
   }
   return `${hours} 小时 ${minutes} 分 ${seconds} 秒`
+}
+
+// ── Gift a star: the one sentence ────────────────────────────────
+// The place is named exactly once, in this sentence, and nowhere else.
+// City names arrive from the edge in Latin script; the small map below
+// renders the common ones in Chinese. Anything unmapped keeps its
+// Latin name — the same place, honestly labelled. Country is the
+// fallback, rendered in the UI language via Intl.DisplayNames. When
+// the edge knows neither, the sentence says "somewhere else in the
+// world" — still true, still a surprise.
+const CITY_ZH: Record<string, string> = {
+  Tokyo: "东京",
+  Kyoto: "京都",
+  Osaka: "大阪",
+  Nagoya: "名古屋",
+  Seoul: "首尔",
+  Busan: "釜山",
+  Shanghai: "上海",
+  Beijing: "北京",
+  Shenzhen: "深圳",
+  Guangzhou: "广州",
+  Chengdu: "成都",
+  Hangzhou: "杭州",
+  Hong Kong: "香港",
+  Taipei: "台北",
+  Singapore: "新加坡",
+  Sydney: "悉尼",
+  Melbourne: "墨尔本",
+  Brisbane: "布里斯班",
+  Perth: "珀斯",
+  Auckland: "奥克兰",
+  Wellington: "惠灵顿",
+  London: "伦敦",
+  Paris: "巴黎",
+  Berlin: "柏林",
+  Munich: "慕尼黑",
+  Amsterdam: "阿姆斯特丹",
+  Madrid: "马德里",
+  Barcelona: "巴塞罗那",
+  Rome: "罗马",
+  Milan: "米兰",
+  Venice: "威尼斯",
+  Florence: "佛罗伦萨",
+  Vienna: "维也纳",
+  Zurich: "苏黎世",
+  Geneva: "日内瓦",
+  Stockholm: "斯德哥尔摩",
+  Copenhagen: "哥本哈根",
+  Oslo: "奥斯陆",
+  Helsinki: "赫尔辛基",
+  Dublin: "都柏林",
+  Lisbon: "里斯本",
+  Prague: "布拉格",
+  Warsaw: "华沙",
+  Budapest: "布达佩斯",
+  Athens: "雅典",
+  Istanbul: "伊斯坦布尔",
+  Dubai: "迪拜",
+  "Tel Aviv": "特拉维夫",
+  Cairo: "开罗",
+  Mumbai: "孟买",
+  "New Delhi": "新德里",
+  Delhi: "德里",
+  Bangalore: "班加罗尔",
+  Bangkok: "曼谷",
+  "Kuala Lumpur": "吉隆坡",
+  Jakarta: "雅加达",
+  Manila: "马尼拉",
+  "Ho Chi Minh City": "胡志明市",
+  Hanoi: "河内",
+  "New York": "纽约",
+  "San Francisco": "旧金山",
+  "Los Angeles": "洛杉矶",
+  "San Jose": "圣何塞",
+  Chicago: "芝加哥",
+  Boston: "波士顿",
+  Seattle: "西雅图",
+  Austin: "奥斯汀",
+  Toronto: "多伦多",
+  Vancouver: "温哥华",
+  Montreal: "蒙特利尔",
+  "Mexico City": "墨西哥城",
+  "São Paulo": "圣保罗",
+  "Buenos Aires": "布宜诺斯艾利斯",
+  Santiago: "圣地亚哥",
+  Lima: "利马",
+  Johannesburg: "约翰内斯堡",
+  "Cape Town": "开普敦",
+}
+
+function regionName(code: string, lang: Language): string | null {
+  try {
+    return new Intl.DisplayNames([lang === "zh" ? "zh" : "en"], { type: "region" }).of(code) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function formatGiftSentence(
+  place: { city: string | null; country: string | null },
+  sharedSeconds: number,
+  lang: Language
+): string {
+  const duration = formatElapsedDuration(sharedSeconds, lang)
+  const cityLabel =
+    place.city === null ? null : lang === "zh" ? (CITY_ZH[place.city] ?? place.city) : place.city
+  const placeName = cityLabel ?? (place.country === null ? null : regionName(place.country, lang))
+  if (lang === "zh") {
+    if (placeName) return `有个在${placeName}的人，和你一起待了${duration}`
+    return `在世界的另一个地方，有人和你一起待了${duration}`
+  }
+  if (placeName) return `Someone in ${placeName} stayed with you for ${duration}`
+  return `Someone somewhere else in the world stayed with you for ${duration}`
+}
+
+export function formatGiftQuestion(minutes: number, lang: Language): string {
+  if (lang === "zh") return `要把这 ${minutes} 分钟送给ta吗？`
+  return `Give these ${minutes} minutes away, and light a star for them?`
+}
+
+export function formatGiftLit(minutes: number, lang: Language): string {
+  if (lang === "zh") return `这颗星会替ta亮 ${minutes} 分钟`
+  return `This star will burn for them for ${minutes} minutes`
 }
