@@ -12,12 +12,27 @@ import { fetchBurningGifts, type BurningGift } from "@/lib/gifts"
 // or a real gift is behind it. When nobody is staying, the sky is
 // empty, and that is honest too.
 
+// ── Where the sky is ─────────────────────────────────────────────
+// Leo, 7 Dec 2026 (option A): the stars live in the top ~40% of the
+// page — the sky section. Scattered to the bottom of a portrait
+// screen, they read as stray specks under the wordmark. Latitude still
+// decides up/down inside the band (southern places sit lower), so a
+// gifted star keeps its rough meaning, just compressed.
+const SKY_Y_TOP = 8
+const SKY_Y_BOTTOM = 40
+
+// placeToPoint returns y in [12, 88]; compress it into the sky band.
+function intoSky(p: { x: number; y: number }): { x: number; y: number } {
+  const t = Math.min(1, Math.max(0, (p.y - 12) / (88 - 12)))
+  return { x: p.x, y: SKY_Y_TOP + t * (SKY_Y_BOTTOM - SKY_Y_TOP) }
+}
+
 function stayerPoint(key: string): { x: number; y: number } {
   let h = 0
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0
   const rx = (((Math.sin(h * 12.9898) * 43758.5453) % 1) + 1) % 1
   const ry = (((Math.sin(h * 4.1414 + 1.7) * 24634.633) % 1) + 1) % 1
-  return { x: 6 + rx * 88, y: 8 + ry * 80 }
+  return { x: 6 + rx * 88, y: SKY_Y_TOP + ry * (SKY_Y_BOTTOM - SKY_Y_TOP) }
 }
 
 export function SharedSky({ others }: { others: OtherStayer[] }) {
@@ -73,9 +88,11 @@ export function SharedSky({ others }: { others: OtherStayer[] }) {
         )
       })}
       {liveGifts.map((gift) => {
-        const p = placeToPoint(
-          { city: gift.city, country: null, lat: gift.lat, lng: gift.lng },
-          gift.id
+        const p = intoSky(
+          placeToPoint(
+            { city: gift.city, country: null, lat: gift.lat, lng: gift.lng },
+            gift.id
+          )
         )
         // A gift dims through its last minute, then it is gone.
         const remainingMs = gift.expiresAt - now
