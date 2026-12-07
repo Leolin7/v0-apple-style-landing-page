@@ -92,6 +92,17 @@ interface TrackedStayer extends OtherStayer {
 
 export function useStayPresence() {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  // One presence key per page load, so two tabs never collapse under the
+  // same (default empty) key and hide each other's metas from the sync
+  // handler. The per-stay ephemeral id in the track payload is unchanged.
+  const presenceKeyRef = useRef<string | null>(null)
+  if (presenceKeyRef.current === null) {
+    try {
+      presenceKeyRef.current = crypto.randomUUID()
+    } catch {
+      presenceKeyRef.current = `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    }
+  }
   // Every id this client has ever announced with, kept forever: my own
   // past stays must never be mistaken for someone else, even in the
   // sync that follows an untrack.
@@ -110,16 +121,17 @@ export function useStayPresence() {
     const now = Date.now()
     const next = new Map(trackedRef.current)
     const seen = new Set<string>()
-    for (const [key, presences] of Object.entries(state)) {
-      const raw = presences[0]
-      if (!isPayload(raw) || selfIdsRef.current.has(raw.id)) continue
-      seen.add(key)
-      next.set(key, {
-        key,
-        startedAt: raw.startedAt,
-        place: { city: raw.city, country: raw.country, lat: raw.lat, lng: raw.lng },
-        leftAt: null,
-      })
+    for (const presences of Object.values(state)) {
+      for (const raw of presences) {
+        if (!isPayload(raw) || selfIdsRef.current.has(raw.id)) continue
+        seen.add(raw.id)
+        next.set(raw.id, {
+          key: raw.id,
+          startedAt: raw.startedAt,
+          place: { city: raw.city, country: raw.country, lat: raw.lat, lng: raw.lng },
+          leftAt: null,
+        })
+      }
     }
     for (const [key, stayer] of next) {
       if (!seen.has(key) && stayer.leftAt === null) {
@@ -135,7 +147,9 @@ export function useStayPresence() {
   }, [])
 
   useEffect(() => {
-    const channel = supabase.channel(CHANNEL_NAME)
+    const channel = supabase.channel(CHANNEL_NAME, {
+      config: { presence: { key: presenceKeyRef.current } },
+    })
     channelRef.current = channel
     channel
       .on("presence", { event: "sync" }, () => syncFromState())
@@ -144,6 +158,7 @@ export function useStayPresence() {
           setAvailable(true)
           syncFromState()
         } else if (status === "CLOSED" || status === "TIMED_OUT" || status === "CHANNEL_ERROR") {
+          console.warn("[stayalone] presence channel status:", status)
           setAvailable(false)
         }
       })
