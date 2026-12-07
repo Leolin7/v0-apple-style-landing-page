@@ -20,6 +20,8 @@ interface GiftSurpriseProps {
 // the place exactly once, then never again. The only decision is
 // whether to gift your minutes; the recipient is already decided
 // (the longest overlap), so there is nothing to choose between.
+// The background stays in the same light language as the stay
+// itself, so the surprise arrives gently instead of cutting to dark.
 export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpriseProps) {
   const { language, t } = useLanguage()
   const [sending, setSending] = useState(false)
@@ -43,17 +45,17 @@ export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpr
   return (
     <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-6">
       {/* Very blurry background: the world as light only — no shapes,
-          no map, nothing to read. */}
+          no map, nothing to read. Same light language as the stay. */}
       <div
         aria-hidden
         style={{
           position: "absolute",
           inset: "-40px",
           background:
-            "radial-gradient(120% 90% at 20% 15%, rgba(232,168,124,0.32) 0%, rgba(232,168,124,0) 55%)," +
-            "radial-gradient(100% 80% at 85% 70%, rgba(120,140,180,0.30) 0%, rgba(120,140,180,0) 60%)," +
-            "radial-gradient(90% 70% at 60% 30%, rgba(240,214,180,0.20) 0%, rgba(240,214,180,0) 65%)," +
-            "linear-gradient(to bottom, #3B3B45, #2D2D37)",
+            "radial-gradient(120% 90% at 20% 15%, rgba(232,168,124,0.30) 0%, rgba(232,168,124,0) 55%)," +
+            "radial-gradient(100% 80% at 85% 70%, rgba(140,150,170,0.18) 0%, rgba(140,150,170,0) 60%)," +
+            "radial-gradient(90% 70% at 60% 30%, rgba(240,214,180,0.30) 0%, rgba(240,214,180,0) 65%)," +
+            "linear-gradient(to bottom, #F7F5F2, #EFE6D8)",
           filter: "blur(24px)",
         }}
       />
@@ -109,7 +111,7 @@ export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpr
         className={`relative z-10 max-w-md text-center font-light leading-relaxed ${language === "zh" ? "editorial-zh" : "editorial"}`}
         style={{
           fontSize: "clamp(20px, 3vw, 26px)",
-          color: "rgba(247,241,233,0.92)",
+          color: "rgba(26,26,26,0.88)",
           animation: "saSpaceIn 1400ms ease",
         }}
       >
@@ -123,7 +125,7 @@ export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpr
         >
           <p
             className={`text-center font-light leading-relaxed ${language === "zh" ? "editorial-zh" : "editorial"}`}
-            style={{ fontSize: "clamp(14px, 1.9vw, 16px)", color: "rgba(247,241,233,0.72)" }}
+            style={{ fontSize: "clamp(14px, 1.9vw, 16px)", color: "rgba(26,26,26,0.68)" }}
           >
             {formatGiftQuestion(giftMinutes, language)}
           </p>
@@ -131,19 +133,19 @@ export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpr
             onClick={handleGift}
             disabled={sending}
             className="mt-7 rounded-full border px-6 py-2.5 text-sm font-light transition-all disabled:opacity-50"
-            style={{ borderColor: "rgba(247,241,233,0.45)", color: "rgba(247,241,233,0.92)" }}
+            style={{ borderColor: "rgba(26,26,26,0.35)", color: "rgba(26,26,26,0.88)" }}
           >
             {sending ? "…" : t.giftAction}
           </button>
           <button
             onClick={onDone}
             className="mt-5 font-light transition-colors"
-            style={{ fontSize: "13px", color: "rgba(247,241,233,0.5)" }}
+            style={{ fontSize: "13px", color: "rgba(26,26,26,0.5)" }}
           >
             {t.giftDecline}
           </button>
           {failed && (
-            <p className="mt-5 text-[13px] font-light" style={{ color: "rgba(247,241,233,0.6)" }}>
+            <p className="mt-5 text-[13px] font-light" style={{ color: "rgba(26,26,26,0.6)" }}>
               {t.giftFailed}
             </p>
           )}
@@ -155,14 +157,14 @@ export function GiftSurprise({ overlap, giftMinutes, onGift, onDone }: GiftSurpr
         >
           <p
             className={`text-center font-light leading-relaxed ${language === "zh" ? "editorial-zh" : "editorial"}`}
-            style={{ fontSize: "clamp(14px, 1.9vw, 16px)", color: "rgba(247,241,233,0.78)" }}
+            style={{ fontSize: "clamp(14px, 1.9vw, 16px)", color: "rgba(26,26,26,0.75)" }}
           >
             {formatGiftLit(giftMinutes, language)}
           </p>
           <button
             onClick={onDone}
             className="mt-7 font-light transition-colors"
-            style={{ fontSize: "13px", color: "rgba(247,241,233,0.6)" }}
+            style={{ fontSize: "13px", color: "rgba(26,26,26,0.55)" }}
           >
             {t.backOutside}
           </button>
